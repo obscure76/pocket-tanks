@@ -3,7 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Pocket Artillery — Destructible Terrain Tank Battle</title>
+  <title>Pocket Artillery — Free Browser Tank Battle Game (No Ads)</title>
+  <meta name="description" content="Play Pocket Artillery free in your browser—no ads, no downloads, no signup. Battle AI or a friend in a turn-based tank game with destructible terrain, wind physics, and 5 weapons." />
+  <meta name="keywords" content="pocket tanks, artillery game, browser tank game, free html5 game, turn-based tank battle, destructible terrain game" />
+  <link rel="canonical" href="https://obscure76.github.io/pocket-tanks/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Pocket Artillery — Free Browser Tank Battle Game" />
+  <meta property="og:description" content="Turn-based artillery tank battle with destructible terrain, wind physics, and 5 weapons. Play vs AI or 2-player hotseat—100% free with no ads." />
+  <meta property="og:url" content="https://obscure76.github.io/pocket-tanks/" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Pocket Artillery — Free Browser Tank Battle Game" />
+  <meta name="twitter:description" content="Turn-based artillery tank battle with destructible terrain, wind physics, and 5 weapons. 100% free, no ads." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    "name": "Pocket Artillery",
+    "description": "A free, ad-free turn-based browser artillery game with destructible 2D terrain, wind physics, AI opponent, and 2-player hotseat mode.",
+    "url": "https://obscure76.github.io/pocket-tanks/",
+    "genre": ["Artillery", "Turn-Based Strategy", "Arcade"],
+    "playMode": ["SinglePlayer", "MultiPlayer"],
+    "applicationCategory": "Game",
+    "operatingSystem": "Web Browser",
+    "isAccessibleForFree": true
+  }
+  </script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
@@ -141,6 +165,38 @@
         <button id="fire-btn" class="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-sm uppercase tracking-wider shadow-lg shadow-orange-500/20 active:scale-95 transition">
           Fire! (Space)
         </button>
+      </div>
+    </section>
+
+    <!-- SEO-friendly How to Play & Weapons Guide (below the game fold) -->
+    <section class="mt-4 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 sm:p-5 text-slate-300 text-xs sm:text-sm leading-relaxed">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h1 class="text-base sm:text-lg font-extrabold text-white">Pocket Artillery — Free Online Tank Battle Game</h1>
+        <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-semibold border border-emerald-500/30">100% Free · No Ads · No Signup</span>
+      </div>
+      <p class="text-slate-400 mb-3">
+        Inspired by classic turn-based artillery games like Pocket Tanks, Pocket Artillery lets you battle an AI opponent or a friend in 2-player hotseat mode directly in your browser. Account for changing wind speed, carve craters into destructible 2D terrain, and pick the right weapon to knock out the enemy tank.
+      </p>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-sky-400 mb-1.5">Controls</h2>
+          <ul class="space-y-1 text-slate-300">
+            <li><strong class="text-white">Aim Angle:</strong> Sliders, +/- buttons, or <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">↑</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">↓</kbd></li>
+            <li><strong class="text-white">Shot Power:</strong> Sliders, +/- buttons, or <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">W</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">S</kbd></li>
+            <li><strong class="text-white">Move Tank:</strong> Move buttons or <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">A</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">D</kbd> (<kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">←</kbd> / <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">→</kbd>)</li>
+            <li><strong class="text-white">Fire Weapon:</strong> Fire button, <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">Space</kbd>, or <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700">Enter</kbd></li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5">Arsenal</h2>
+          <ul class="space-y-1 text-slate-300">
+            <li><strong class="text-white">Standard Shell (∞):</strong> Balanced blast radius and 30 max damage.</li>
+            <li><strong class="text-white">Big Bertha (2):</strong> Massive crater and up to 50 splash damage.</li>
+            <li><strong class="text-white">Triple Shot (3):</strong> Fires a 3-shell spread to cover wide targets.</li>
+            <li><strong class="text-white">Bouncer (3):</strong> Ricochets off terrain once before detonating.</li>
+            <li><strong class="text-white">Dirt Bomb (2):</strong> Builds a terrain mound to shield yourself or trap foes.</li>
+          </ul>
+        </div>
       </div>
     </section>
   </main>

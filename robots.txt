@@ -1,7 +1,4 @@
 User-agent: *
-
 Allow: /
 
-
-
-Sitemap: https://www.google.com/search?q=https://obscure76.github.io/pocket-tanks/sitemap.xml
+Sitemap: https://obscure76.github.io/pocket-tanks/sitemap.xml

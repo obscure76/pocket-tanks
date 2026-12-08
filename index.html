@@ -71,11 +71,22 @@
         <div class="w-28 sm:w-36 h-2 bg-slate-800 rounded-full overflow-hidden mt-1">
           <div id="p1-hp-bar" class="h-full bg-sky-400 transition-all duration-300" style="width: 100%"></div>
         </div>
+        <div id="p1-armor-wrap" class="hidden items-center gap-1.5 mt-1">
+          <div class="w-20 sm:w-24 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="p1-armor-bar" class="h-full bg-cyan-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+          <span id="p1-armor-text" class="text-[10px] font-bold text-cyan-300">🛡 0</span>
+        </div>
       </div>
     </div>
 
     <!-- Center Status & Wind -->
-    <div class="flex items-center gap-2 sm:gap-4 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/70">
+    <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-slate-800/80 px-3 py-1.5 rounded-xl border border-slate-700/70">
+      <div class="flex items-center bg-slate-900/90 rounded-lg p-0.5 border border-slate-700">
+        <button id="lvl1-btn" class="px-2 py-0.5 rounded-md text-xs font-bold transition">Lvl 1</button>
+        <button id="lvl2-btn" class="px-2 py-0.5 rounded-md text-xs font-bold transition">Lvl 2</button>
+      </div>
+      <div class="h-6 w-px bg-slate-700 hidden sm:block"></div>
       <div class="text-center">
         <div id="turn-badge" class="text-xs font-extrabold uppercase tracking-wider text-sky-400">Player 1 Turn</div>
         <div id="wind-label" class="text-[11px] text-slate-300 font-medium">Wind: 0</div>
@@ -98,6 +109,12 @@
         <div class="w-28 sm:w-36 h-2 bg-slate-800 rounded-full overflow-hidden mt-1">
           <div id="p2-hp-bar" class="h-full bg-rose-500 transition-all duration-300 ml-auto" style="width: 100%"></div>
         </div>
+        <div id="p2-armor-wrap" class="hidden items-center justify-end gap-1.5 mt-1">
+          <span id="p2-armor-text" class="text-[10px] font-bold text-cyan-300">🛡 0</span>
+          <div class="w-20 sm:w-24 h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="p2-armor-bar" class="h-full bg-cyan-400 transition-all duration-300 ml-auto" style="width: 0%"></div>
+          </div>
+        </div>
       </div>
     </div>
   </header>
@@ -107,13 +124,21 @@
     <div id="canvas-wrap" class="relative w-full aspect-[1000/520] max-h-[64vh] bg-slate-900 rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
       <canvas id="game-canvas"></canvas>
 
+      <!-- Level Banner -->
+      <div id="level-banner" class="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-950/70 border border-slate-700/70 backdrop-blur-sm text-[11px] font-semibold text-slate-200 whitespace-nowrap">
+        Level 1: Classic Duel
+      </div>
+
       <!-- Game Over Modal -->
       <div id="gameover-modal" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 z-20">
         <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full text-center shadow-2xl">
           <div id="winner-badge" class="text-xs font-bold uppercase tracking-widest text-amber-400 mb-1">Victory</div>
           <h2 id="winner-title" class="text-2xl font-extrabold text-white mb-2">Player 1 Wins!</h2>
           <p id="winner-sub" class="text-sm text-slate-300 mb-5">Direct hit! Ready for another round on fresh terrain?</p>
-          <button id="play-again-btn" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition">Play Again</button>
+          <div class="flex flex-col gap-2">
+            <button id="modal-primary-btn" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold transition">Play Again</button>
+            <button id="modal-secondary-btn" class="w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold border border-slate-700 transition">Replay Level 1</button>
+          </div>
         </div>
       </div>
     </div>
@@ -195,13 +220,13 @@
           </ul>
         </div>
         <div>
-          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5">Arsenal</h2>
+          <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400 mb-1.5">Arsenal &amp; Levels</h2>
           <ul class="space-y-1 text-slate-300">
-            <li><strong class="text-white">Standard Shell (∞):</strong> Balanced blast radius and 30 max damage.</li>
-            <li><strong class="text-white">Big Bertha (2):</strong> Massive crater and up to 50 splash damage.</li>
-            <li><strong class="text-white">Triple Shot (3):</strong> Fires a 3-shell spread to cover wide targets.</li>
-            <li><strong class="text-white">Bouncer (3):</strong> Ricochets off terrain once before detonating.</li>
-            <li><strong class="text-white">Dirt Bomb (2):</strong> Builds a terrain mound to shield yourself or trap foes.</li>
+            <li><strong class="text-white">Level 1 — Classic Duel:</strong> Standard Shell (∞), Big Bertha (2), Triple Shot (3), Bouncer (3), Dirt Bomb (2).</li>
+            <li><strong class="text-cyan-300">Level 2 — Armor &amp; Special Ops:</strong> Drive to retrieve <strong class="text-cyan-300">Armor Crates (+35 Shield)</strong> and <strong class="text-fuchsia-300">Special Weapon Crates</strong> dropped onto the battlefield!</li>
+            <li><strong class="text-pink-400">★ Cluster Bomb:</strong> Splits mid-air into 5 bomblets over a wide zone.</li>
+            <li><strong class="text-cyan-400">★ Rail Cannon:</strong> Hypervelocity straight-line shot immune to wind and gravity.</li>
+            <li><strong class="text-rose-400">★ Mega Nuke:</strong> Massive shockwave crater and up to 68 splash damage.</li>
           </ul>
         </div>
       </div>
@@ -215,12 +240,44 @@
       const GRAVITY = 340; // px/s^2
       const MAX_POWER_SPEED = 780;
 
+      const LEVELS = {
+        1: {
+          id: 1,
+          name: "Level 1: Classic Duel",
+          banner: "Level 1: Classic Duel",
+          fuelPerTurn: 4,
+          moveStep: 18,
+          maxArmor: 0,
+          hasDrops: false,
+          skyColors: ["#090f1f", "#172554", "#1e293b"],
+          terrainColors: ["#3f6212", "#57534e", "#292524"],
+          crestColor: "#84cc16",
+          weapons: ["shell", "bertha", "triple", "bouncer", "dirt"]
+        },
+        2: {
+          id: 2,
+          name: "Level 2: Armor & Special Ops",
+          banner: "Level 2: Armor & Special Ops — Move to collect Armor & Special Weapons",
+          fuelPerTurn: 6,
+          moveStep: 20,
+          maxArmor: 75,
+          hasDrops: true,
+          skyColors: ["#12091f", "#311042", "#1e1b4b"],
+          terrainColors: ["#4c1d95", "#44403c", "#1c1917"],
+          crestColor: "#38bdf8",
+          weapons: ["shell", "bertha", "triple", "bouncer", "dirt", "cluster", "rail", "nuke"]
+        }
+      };
+
       const WEAPONS = {
-        shell:   { name: "Standard Shell", radius: 34, dmg: 30, count: 1, bounces: 0, dirt: false, color: "#fbbf24" },
-        bertha:  { name: "Big Bertha",     radius: 62, dmg: 50, count: 1, bounces: 0, dirt: false, color: "#f97316" },
-        triple:  { name: "Triple Shot",    radius: 26, dmg: 18, count: 3, bounces: 0, dirt: false, color: "#38bdf8" },
-        bouncer: { name: "Bouncer",        radius: 36, dmg: 34, count: 1, bounces: 1, dirt: false, color: "#a855f7" },
-        dirt:    { name: "Dirt Bomb",      radius: 44, dmg: 0,  count: 1, bounces: 0, dirt: true,  color: "#84cc16" }
+        shell:   { name: "Standard Shell", radius: 34, dmg: 30, count: 1, bounces: 0, dirt: false, special: false, color: "#fbbf24" },
+        bertha:  { name: "Big Bertha",     radius: 62, dmg: 50, count: 1, bounces: 0, dirt: false, special: false, color: "#f97316" },
+        triple:  { name: "Triple Shot",    radius: 26, dmg: 18, count: 3, bounces: 0, dirt: false, special: false, color: "#38bdf8" },
+        bouncer: { name: "Bouncer",        radius: 36, dmg: 34, count: 1, bounces: 1, dirt: false, special: false, color: "#a855f7" },
+        dirt:    { name: "Dirt Bomb",      radius: 44, dmg: 0,  count: 1, bounces: 0, dirt: true,  special: false, color: "#84cc16" },
+        cluster: { name: "Cluster Bomb",   radius: 26, dmg: 20, count: 1, bounces: 0, dirt: false, special: true, splitCount: 5, color: "#ec4899" },
+        rail:    { name: "Rail Cannon",    radius: 32, dmg: 46, count: 1, bounces: 0, dirt: false, special: true, straight: true, speedMult: 1.55, color: "#22d3ee" },
+        nuke:    { name: "Mega Nuke",      radius: 84, dmg: 68, count: 1, bounces: 0, dirt: false, special: true, shockwave: true, color: "#f43f5e" }
       };
 
       const canvas = document.getElementById("game-canvas");
@@ -265,10 +322,18 @@
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
           osc.start(now);
           osc.stop(now + 0.38);
-        } else if (type === "bounce") {
+        } else if (type === "nuke") {
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(85, now);
+          osc.frequency.exponentialRampToValueAtTime(18, now + 0.65);
+          gain.gain.setValueAtTime(0.45, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+          osc.start(now);
+          osc.stop(now + 0.68);
+        } else if (type === "bounce" || type === "split") {
           osc.type = "sine";
-          osc.frequency.setValueAtTime(320, now);
-          osc.frequency.exponentialRampToValueAtTime(520, now + 0.08);
+          osc.frequency.setValueAtTime(type === "split" ? 420 : 320, now);
+          osc.frequency.exponentialRampToValueAtTime(type === "split" ? 680 : 520, now + 0.08);
           gain.gain.setValueAtTime(0.18, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
           osc.start(now);
@@ -281,15 +346,29 @@
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.17);
           osc.start(now);
           osc.stop(now + 0.17);
+        } else if (type === "pickup") {
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.16);
+          gain.gain.setValueAtTime(0.22, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.22);
         }
       }
 
       // Game State
+      let currentLevel = 1;
       let vsAI = true;
       let terrain = new Float32Array(LOGICAL_W);
       let stars = [];
       let tanks = [];
+      let crates = [];
+      let shockwaves = [];
       let currentTurn = 0; // 0 or 1
+      let turnCount = 0;
+      let sessionId = 0;
+      let nextCrateId = 1;
       let wind = 0; // px/s^2 horizontal acceleration (-60..60)
       let projectiles = [];
       let particles = [];
@@ -297,13 +376,24 @@
       let phase = "aim"; // "aim" | "firing" | "ai_thinking" | "gameover"
       let lastTime = 0;
       let rafId = null;
+      let modalPrimaryAction = null;
+      let modalSecondaryAction = null;
 
       // DOM Refs
       const p1HpText = document.getElementById("p1-hp-text");
       const p2HpText = document.getElementById("p2-hp-text");
       const p1HpBar = document.getElementById("p1-hp-bar");
       const p2HpBar = document.getElementById("p2-hp-bar");
+      const p1ArmorWrap = document.getElementById("p1-armor-wrap");
+      const p2ArmorWrap = document.getElementById("p2-armor-wrap");
+      const p1ArmorBar = document.getElementById("p1-armor-bar");
+      const p2ArmorBar = document.getElementById("p2-armor-bar");
+      const p1ArmorText = document.getElementById("p1-armor-text");
+      const p2ArmorText = document.getElementById("p2-armor-text");
       const p2Name = document.getElementById("p2-name");
+      const lvl1Btn = document.getElementById("lvl1-btn");
+      const lvl2Btn = document.getElementById("lvl2-btn");
+      const levelBanner = document.getElementById("level-banner");
       const turnBadge = document.getElementById("turn-badge");
       const windLabel = document.getElementById("wind-label");
       const angleSlider = document.getElementById("angle-slider");
@@ -311,15 +401,19 @@
       const angleVal = document.getElementById("angle-val");
       const powerVal = document.getElementById("power-val");
       const fuelVal = document.getElementById("fuel-val");
+      const moveLeftBtn = document.getElementById("move-left");
+      const moveRightBtn = document.getElementById("move-right");
       const weaponSelect = document.getElementById("weapon-select");
       const fireBtn = document.getElementById("fire-btn");
       const modeBtn = document.getElementById("mode-btn");
       const muteBtn = document.getElementById("mute-btn");
       const resetBtn = document.getElementById("reset-btn");
       const gameoverModal = document.getElementById("gameover-modal");
+      const winnerBadge = document.getElementById("winner-badge");
       const winnerTitle = document.getElementById("winner-title");
       const winnerSub = document.getElementById("winner-sub");
-      const playAgainBtn = document.getElementById("play-again-btn");
+      const modalPrimaryBtn = document.getElementById("modal-primary-btn");
+      const modalSecondaryBtn = document.getElementById("modal-secondary-btn");
 
       function resizeCanvas() {
         const rect = wrap.getBoundingClientRect();
@@ -333,14 +427,17 @@
         const p2 = Math.random() * Math.PI * 2;
         const p3 = Math.random() * Math.PI * 2;
         const base = LOGICAL_H * 0.64;
+        const amp1 = currentLevel === 2 ? 68 : 58;
+        const amp2 = currentLevel === 2 ? 30 : 26;
+        const amp3 = currentLevel === 2 ? 12 : 10;
         for (let x = 0; x < LOGICAL_W; x++) {
           const nx = x / LOGICAL_W;
           const h =
             base +
-            Math.sin(nx * Math.PI * 2.2 + p1) * 58 +
-            Math.sin(nx * Math.PI * 5.1 + p2) * 26 +
-            Math.sin(nx * Math.PI * 11.0 + p3) * 10;
-          terrain[x] = Math.max(180, Math.min(LOGICAL_H - 35, h));
+            Math.sin(nx * Math.PI * 2.2 + p1) * amp1 +
+            Math.sin(nx * Math.PI * 5.1 + p2) * amp2 +
+            Math.sin(nx * Math.PI * 11.0 + p3) * amp3;
+          terrain[x] = Math.max(170, Math.min(LOGICAL_H - 35, h));
         }
         // Flatten small landing pads for tanks
         flattenPad(135, 22);
@@ -348,8 +445,9 @@
       }
 
       function flattenPad(cx, halfW) {
-        const target = terrain[cx];
-        for (let x = Math.max(0, cx - halfW); x <= Math.min(LOGICAL_W - 1, cx + halfW); x++) {
+        const ix = Math.max(0, Math.min(LOGICAL_W - 1, Math.round(cx)));
+        const target = terrain[ix];
+        for (let x = Math.max(0, ix - halfW); x <= Math.min(LOGICAL_W - 1, ix + halfW); x++) {
           terrain[x] = target;
         }
       }
@@ -367,27 +465,113 @@
       }
 
       function makeAmmo() {
-        return { shell: Infinity, bertha: 2, triple: 3, bouncer: 3, dirt: 2 };
+        return {
+          shell: Infinity,
+          bertha: 2,
+          triple: 3,
+          bouncer: 3,
+          dirt: 2,
+          cluster: 0,
+          rail: 0,
+          nuke: 0
+        };
       }
 
-      function initGame() {
+      function createCrate(x, landed, kindOverride) {
+        const kind = kindOverride || (Math.random() < 0.45 ? "armor" : "special");
+        let reward;
+        let shortLabel;
+        let accent;
+        if (kind === "armor") {
+          reward = { armor: 35 };
+          shortLabel = "ARMOR";
+          accent = "#22d3ee";
+        } else {
+          const pool = ["cluster", "rail", "nuke"];
+          const wKey = pool[Math.floor(Math.random() * pool.length)];
+          const amount = wKey === "nuke" ? 1 : 2;
+          reward = { weapon: wKey, amount };
+          shortLabel = wKey === "cluster" ? "CLUSTER" : wKey === "rail" ? "RAIL" : "NUKE";
+          accent = WEAPONS[wKey].color;
+        }
+        const ix = Math.max(24, Math.min(LOGICAL_W - 24, Math.round(x)));
+        const targetY = terrain[ix];
+        return {
+          id: nextCrateId++,
+          x: ix,
+          y: landed ? targetY : -18,
+          targetY,
+          landed,
+          kind,
+          reward,
+          shortLabel,
+          accent,
+          swaySeed: Math.random() * Math.PI * 2
+        };
+      }
+
+      function spawnInitialDrops() {
+        crates = [];
+        const spots = [
+          255 + Math.round(Math.random() * 36 - 18),
+          500 + Math.round(Math.random() * 50 - 25),
+          745 + Math.round(Math.random() * 36 - 18)
+        ];
+        const kinds = ["armor", "special", Math.random() < 0.5 ? "armor" : "special"];
+        // Shuffle kinds so P1 and P2 flanks vary
+        for (let i = kinds.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
+        }
+        for (let i = 0; i < spots.length; i++) {
+          flattenPad(spots[i], 14);
+          crates.push(createCrate(spots[i], true, kinds[i]));
+        }
+      }
+
+      function spawnParachuteDrop() {
+        let bestX = 500;
+        let bestMinDist = -1;
+        for (let attempt = 0; attempt < 12; attempt++) {
+          const candidate = 150 + Math.random() * (LOGICAL_W - 300);
+          let minDist = Infinity;
+          for (const t of tanks) minDist = Math.min(minDist, Math.abs(t.x - candidate));
+          for (const c of crates) minDist = Math.min(minDist, Math.abs(c.x - candidate));
+          if (minDist > bestMinDist) {
+            bestMinDist = minDist;
+            bestX = candidate;
+          }
+        }
+        crates.push(createCrate(bestX, false));
+      }
+
+      function initGame(levelOverride) {
+        if (typeof levelOverride === "number") currentLevel = levelOverride;
+        sessionId++;
+        const lvl = LEVELS[currentLevel];
         generateTerrain();
         generateStars();
         tanks = [
           {
-            id: 0, name: "Player 1", x: 135, y: terrain[135], hp: 100,
-            angle: 45, power: 62, fuel: 4, weapon: "shell", ammo: makeAmmo(),
+            id: 0, name: "Player 1", x: 135, y: terrain[135], hp: 100, armor: 0,
+            angle: 45, power: 62, fuel: lvl.fuelPerTurn, weapon: "shell", ammo: makeAmmo(),
             color: "#38bdf8", dark: "#0284c7"
           },
           {
-            id: 1, name: vsAI ? "AI Red" : "Player 2", x: 865, y: terrain[865], hp: 100,
-            angle: 135, power: 62, fuel: 4, weapon: "shell", ammo: makeAmmo(),
+            id: 1, name: vsAI ? "AI Red" : "Player 2", x: 865, y: terrain[865], hp: 100, armor: 0,
+            angle: 135, power: 62, fuel: lvl.fuelPerTurn, weapon: "shell", ammo: makeAmmo(),
             color: "#fb7185", dark: "#e11d48"
           }
         ];
+        crates = [];
+        if (lvl.hasDrops) {
+          spawnInitialDrops();
+        }
         currentTurn = 0;
+        turnCount = 0;
         projectiles = [];
         particles = [];
+        shockwaves = [];
         floatingTexts = [];
         phase = "aim";
         rollWind();
@@ -399,7 +583,21 @@
         wind = Math.round((Math.random() * 110 - 55));
       }
 
+      function rebuildWeaponOptions(allowedKeys) {
+        const currentKeys = Array.from(weaponSelect.options).map((o) => o.value);
+        if (currentKeys.length === allowedKeys.length && currentKeys.every((k, i) => k === allowedKeys[i])) {
+          return;
+        }
+        weaponSelect.innerHTML = "";
+        for (const key of allowedKeys) {
+          const opt = document.createElement("option");
+          opt.value = key;
+          weaponSelect.appendChild(opt);
+        }
+      }
+
       function syncUI() {
+        const lvl = LEVELS[currentLevel];
         const t = tanks[currentTurn];
         p1HpText.textContent = `${Math.max(0, tanks[0].hp)} HP`;
         p2HpText.textContent = `${Math.max(0, tanks[1].hp)} HP`;
@@ -407,6 +605,26 @@
         p2HpBar.style.width = `${Math.max(0, tanks[1].hp)}%`;
         p2Name.textContent = vsAI ? "AI Red" : "Player 2";
         modeBtn.textContent = vsAI ? "Mode: vs AI" : "Mode: 2P";
+
+        // Level buttons & banner
+        const activeLvlCls = "px-2 py-0.5 rounded-md text-xs font-bold transition bg-sky-500 text-slate-950";
+        const inactiveLvlCls = "px-2 py-0.5 rounded-md text-xs font-bold transition text-slate-300 hover:text-white";
+        lvl1Btn.className = currentLevel === 1 ? activeLvlCls : inactiveLvlCls;
+        lvl2Btn.className = currentLevel === 2 ? activeLvlCls : inactiveLvlCls;
+        levelBanner.textContent = lvl.banner;
+
+        // Armor HUD (visible in Level 2)
+        const showArmor = lvl.maxArmor > 0;
+        p1ArmorWrap.classList.toggle("hidden", !showArmor);
+        p1ArmorWrap.classList.toggle("flex", showArmor);
+        p2ArmorWrap.classList.toggle("hidden", !showArmor);
+        p2ArmorWrap.classList.toggle("flex", showArmor);
+        if (showArmor) {
+          p1ArmorBar.style.width = `${Math.min(100, Math.round((tanks[0].armor / lvl.maxArmor) * 100))}%`;
+          p2ArmorBar.style.width = `${Math.min(100, Math.round((tanks[1].armor / lvl.maxArmor) * 100))}%`;
+          p1ArmorText.textContent = `🛡 ${tanks[0].armor}`;
+          p2ArmorText.textContent = `🛡 ${tanks[1].armor}`;
+        }
 
         if (phase === "gameover") {
           turnBadge.textContent = "Game Over";
@@ -433,14 +651,16 @@
         fuelVal.textContent = `Fuel: ${t.fuel}`;
 
         // Update weapon dropdown counts for active player
+        rebuildWeaponOptions(lvl.weapons);
         Array.from(weaponSelect.options).forEach((opt) => {
           const key = opt.value;
-          const rem = t.ammo[key];
-          const base = WEAPONS[key].name;
-          opt.textContent = rem === Infinity ? `${base} (∞)` : `${base} (${rem})`;
+          const rem = t.ammo[key] || 0;
+          const w = WEAPONS[key];
+          const prefix = w.special ? "★ " : "";
+          opt.textContent = rem === Infinity ? `${prefix}${w.name} (∞)` : `${prefix}${w.name} (${rem})`;
           opt.disabled = rem <= 0;
         });
-        if (t.ammo[t.weapon] <= 0) t.weapon = "shell";
+        if (!lvl.weapons.includes(t.weapon) || (t.ammo[t.weapon] || 0) <= 0) t.weapon = "shell";
         weaponSelect.value = t.weapon;
 
         const controlsDisabled = phase !== "aim" || (vsAI && currentTurn === 1);
@@ -449,6 +669,10 @@
         angleSlider.disabled = controlsDisabled;
         powerSlider.disabled = controlsDisabled;
         weaponSelect.disabled = controlsDisabled;
+        moveLeftBtn.disabled = controlsDisabled || t.fuel <= 0;
+        moveRightBtn.disabled = controlsDisabled || t.fuel <= 0;
+        moveLeftBtn.classList.toggle("opacity-40", moveLeftBtn.disabled);
+        moveRightBtn.classList.toggle("opacity-40", moveRightBtn.disabled);
       }
 
       function settleTanks() {
@@ -456,18 +680,84 @@
           const ix = Math.max(12, Math.min(LOGICAL_W - 12, Math.round(t.x)));
           t.y = terrain[ix];
         }
+        for (const c of crates) {
+          const ix = Math.max(16, Math.min(LOGICAL_W - 16, Math.round(c.x)));
+          c.targetY = terrain[ix];
+          if (c.landed) c.y = c.targetY;
+        }
+      }
+
+      function checkCratePickups() {
+        if (!LEVELS[currentLevel].hasDrops || crates.length === 0) return;
+        const maxArmor = LEVELS[currentLevel].maxArmor;
+        let changed = false;
+
+        for (let i = crates.length - 1; i >= 0; i--) {
+          const c = crates[i];
+          for (const t of tanks) {
+            if (t.hp <= 0) continue;
+            const horizHit = Math.abs(t.x - c.x) <= 24;
+            const vertHit = c.landed ? Math.abs(t.y - c.y) <= 28 : c.y >= t.y - 22 && Math.abs(t.y - c.y) <= 26;
+            if (!horizHit || !vertHit) continue;
+
+            if (c.kind === "armor") {
+              const prev = t.armor;
+              t.armor = Math.min(maxArmor, t.armor + c.reward.armor);
+              const gained = t.armor - prev;
+              floatingTexts.push({
+                x: t.x,
+                y: t.y - 34,
+                text: gained > 0 ? `+${gained} Armor` : "Armor Full!",
+                color: "#22d3ee",
+                life: 1.3
+              });
+            } else {
+              const wKey = c.reward.weapon;
+              t.ammo[wKey] = (t.ammo[wKey] || 0) + c.reward.amount;
+              floatingTexts.push({
+                x: t.x,
+                y: t.y - 34,
+                text: `+${c.reward.amount} ${WEAPONS[wKey].name}`,
+                color: WEAPONS[wKey].color,
+                life: 1.4
+              });
+              if (t.id === currentTurn && !(vsAI && currentTurn === 1) && t.weapon === "shell") {
+                t.weapon = wKey;
+              }
+            }
+
+            playSound("pickup");
+            for (let k = 0; k < 16; k++) {
+              const ang = Math.random() * Math.PI * 2;
+              const spd = Math.random() * 110 + 30;
+              particles.push({
+                x: c.x,
+                y: c.y - 8,
+                vx: Math.cos(ang) * spd,
+                vy: Math.sin(ang) * spd - 45,
+                r: Math.random() * 2.5 + 1.5,
+                color: c.accent,
+                life: Math.random() * 0.35 + 0.25
+              });
+            }
+            crates.splice(i, 1);
+            changed = true;
+            break;
+          }
+        }
+        if (changed) syncUI();
       }
 
       function fireWeapon() {
         if (phase !== "aim") return;
         ensureAudio();
         const t = tanks[currentTurn];
-        if (t.ammo[t.weapon] <= 0) t.weapon = "shell";
+        if ((t.ammo[t.weapon] || 0) <= 0) t.weapon = "shell";
         const w = WEAPONS[t.weapon];
         if (t.ammo[t.weapon] !== Infinity) t.ammo[t.weapon]--;
 
         const rad = (t.angle * Math.PI) / 180;
-        const speed = (t.power / 100) * MAX_POWER_SPEED;
+        const speed = (t.power / 100) * MAX_POWER_SPEED * (w.speedMult || 1);
         const muzzleX = t.x + Math.cos(rad) * 20;
         const muzzleY = t.y - 12 - Math.sin(rad) * 20;
 
@@ -482,6 +772,7 @@
             vy: -Math.sin(a) * speed,
             weaponKey: t.weapon,
             bouncesLeft: w.bounces,
+            hasSplit: false,
             trail: [],
             owner: currentTurn
           });
@@ -504,7 +795,7 @@
             terrain[px] = Math.max(120, terrain[px] - dy * 0.85);
           }
         } else {
-          playSound("boom");
+          playSound(w.shockwave ? "nuke" : "boom");
           for (let px = Math.max(0, Math.floor(x - r)); px <= Math.min(LOGICAL_W - 1, Math.ceil(x + r)); px++) {
             const dx = px - x;
             const dy = Math.sqrt(Math.max(0, r * r - dx * dx));
@@ -513,22 +804,40 @@
               terrain[px] = Math.min(LOGICAL_H - 12, Math.max(terrain[px], craterBottom));
             }
           }
-          // Splash damage
+          // Splash damage (absorbed by armor first in Level 2)
           for (const t of tanks) {
             const dist = Math.hypot(t.x - x, (t.y - 8) - y);
             if (dist <= r + 16) {
               const falloff = Math.max(0.2, 1 - dist / (r + 18));
               const dmg = Math.max(1, Math.round(w.dmg * falloff));
-              t.hp = Math.max(0, t.hp - dmg);
-              floatingTexts.push({ x: t.x, y: t.y - 28, text: `-${dmg}`, color: "#fca5a5", life: 1.1 });
+              let remaining = dmg;
+              let absorbed = 0;
+              if (t.armor > 0) {
+                absorbed = Math.min(t.armor, remaining);
+                t.armor -= absorbed;
+                remaining -= absorbed;
+              }
+              t.hp = Math.max(0, t.hp - remaining);
+
+              if (absorbed > 0 && remaining > 0) {
+                floatingTexts.push({ x: t.x, y: t.y - 30, text: `-${remaining} (🛡-${absorbed})`, color: "#fca5a5", life: 1.25 });
+              } else if (absorbed > 0) {
+                floatingTexts.push({ x: t.x, y: t.y - 30, text: `🛡 -${absorbed}`, color: "#67e8f9", life: 1.15 });
+              } else {
+                floatingTexts.push({ x: t.x, y: t.y - 30, text: `-${remaining}`, color: "#fca5a5", life: 1.15 });
+              }
             }
+          }
+          if (w.shockwave) {
+            shockwaves.push({ x, y, r: 10, maxR: r * 1.45, life: 0.45, maxLife: 0.45, color: w.color });
           }
         }
 
         // Particles
-        for (let i = 0; i < (w.dirt ? 18 : 28); i++) {
+        const pCount = w.dirt ? 18 : (w.shockwave ? 44 : 28);
+        for (let i = 0; i < pCount; i++) {
           const ang = Math.random() * Math.PI * 2;
-          const spd = Math.random() * 170 + 40;
+          const spd = Math.random() * (w.shockwave ? 240 : 170) + 40;
           particles.push({
             x, y,
             vx: Math.cos(ang) * spd,
@@ -542,45 +851,162 @@
         settleTanks();
       }
 
+      function configureGameOverModal() {
+        const p1Won = tanks[1].hp <= 0 && tanks[0].hp > 0;
+        const draw = tanks[0].hp <= 0 && tanks[1].hp <= 0;
+
+        if (draw) {
+          winnerBadge.textContent = "Draw";
+          winnerTitle.textContent = "Double Knockout!";
+          winnerSub.textContent = "Both tanks were destroyed in the blast.";
+        } else if (p1Won) {
+          winnerBadge.textContent = currentLevel === 1 ? "Level 1 Complete" : "Level 2 Complete";
+          winnerTitle.textContent = "Player 1 Wins!";
+          winnerSub.textContent = currentLevel === 1
+            ? "Ready for Level 2? Move to grab Armor & Special Weapons!"
+            : "You mastered Armor & Special Ops!";
+        } else {
+          winnerBadge.textContent = vsAI ? "Defeat" : (currentLevel === 1 ? "Level 1 Complete" : "Level 2 Complete");
+          winnerTitle.textContent = vsAI ? "AI Red Wins!" : "Player 2 Wins!";
+          winnerSub.textContent = vsAI
+            ? "The AI dialed in your position. Try another round!"
+            : "Direct hit! Ready for the next battle?";
+        }
+
+        if (currentLevel === 1 && (p1Won || (!vsAI && !draw))) {
+          modalPrimaryBtn.textContent = "Next: Level 2 (Armor & Specials) →";
+          modalSecondaryBtn.textContent = "Replay Level 1";
+          modalPrimaryAction = () => initGame(2);
+          modalSecondaryAction = () => initGame(1);
+        } else if (currentLevel === 1) {
+          modalPrimaryBtn.textContent = "Retry Level 1";
+          modalSecondaryBtn.textContent = "Try Level 2 →";
+          modalPrimaryAction = () => initGame(1);
+          modalSecondaryAction = () => initGame(2);
+        } else {
+          modalPrimaryBtn.textContent = "Play Level 2 Again";
+          modalSecondaryBtn.textContent = "Back to Level 1";
+          modalPrimaryAction = () => initGame(2);
+          modalSecondaryAction = () => initGame(1);
+        }
+      }
+
       function checkWinOrNextTurn() {
         const dead = tanks.filter((t) => t.hp <= 0);
         if (dead.length > 0) {
           phase = "gameover";
-          if (tanks[0].hp <= 0 && tanks[1].hp <= 0) {
-            winnerTitle.textContent = "Double Knockout!";
-            winnerSub.textContent = "Both tanks were destroyed in the blast.";
-          } else if (tanks[1].hp <= 0) {
-            winnerTitle.textContent = "Player 1 Wins!";
-            winnerSub.textContent = "Clean artillery work. Ready for a rematch?";
-          } else {
-            winnerTitle.textContent = vsAI ? "AI Red Wins!" : "Player 2 Wins!";
-            winnerSub.textContent = vsAI ? "The AI dialed in your position. Try another round!" : "Direct hit! Ready for a rematch?";
-          }
+          configureGameOverModal();
           gameoverModal.classList.remove("hidden");
           syncUI();
           return;
         }
 
+        const lvl = LEVELS[currentLevel];
         currentTurn = currentTurn === 0 ? 1 : 0;
-        tanks[currentTurn].fuel = 4;
+        turnCount++;
+        tanks[currentTurn].fuel = lvl.fuelPerTurn;
         rollWind();
+
+        if (lvl.hasDrops && turnCount % 2 === 0 && crates.length < 4) {
+          spawnParachuteDrop();
+        }
+
         phase = "aim";
         syncUI();
 
         if (vsAI && currentTurn === 1) {
           phase = "ai_thinking";
           syncUI();
-          setTimeout(runAITurn, 650);
+          const mySession = sessionId;
+          setTimeout(() => runAITurn(mySession), 650);
         }
       }
 
-      function runAITurn() {
-        if (phase !== "ai_thinking") return;
+      function hasClearLineOfSight(x0, y0, x1, y1) {
+        const dist = Math.hypot(x1 - x0, y1 - y0);
+        const steps = Math.max(4, Math.floor(dist / 12));
+        for (let s = 1; s < steps; s++) {
+          const t = s / steps;
+          const x = x0 + (x1 - x0) * t;
+          const y = y0 + (y1 - y0) * t;
+          const ix = Math.max(0, Math.min(LOGICAL_W - 1, Math.floor(x)));
+          if (y >= terrain[ix] - 2) return false;
+        }
+        return true;
+      }
+
+      function pickBestCrateForAI(ai) {
+        if (!LEVELS[currentLevel].hasDrops || crates.length === 0 || ai.fuel <= 0) return null;
+        const maxReach = (ai.fuel + 1) * LEVELS[currentLevel].moveStep;
+        let best = null;
+        let bestScore = -Infinity;
+        for (const c of crates) {
+          if (!c.landed && c.y < LOGICAL_H * 0.35) continue;
+          const dist = Math.abs(c.x - ai.x);
+          if (dist > maxReach) continue;
+          let score = 200 - dist;
+          if (c.kind === "armor" && ai.armor < 30) score += 80;
+          if (c.kind === "special" && (ai.ammo.nuke + ai.ammo.cluster + ai.ammo.rail) === 0) score += 95;
+          if (score > bestScore) {
+            bestScore = score;
+            best = c;
+          }
+        }
+        return best;
+      }
+
+      function runAITurn(mySession) {
+        if (mySession !== sessionId || phase !== "ai_thinking") return;
+        const ai = tanks[1];
+        const targetCrate = pickBestCrateForAI(ai);
+
+        if (targetCrate && Math.abs(ai.x - targetCrate.x) > 16 && ai.fuel > 0) {
+          const stepMove = () => {
+            if (mySession !== sessionId || phase !== "ai_thinking") return;
+            const liveCrate = crates.find((c) => c.id === targetCrate.id);
+            if (!liveCrate || ai.fuel <= 0 || Math.abs(ai.x - liveCrate.x) <= 16) {
+              aiPickWeaponAndFire(mySession);
+              return;
+            }
+            const dir = liveCrate.x > ai.x ? 1 : -1;
+            ai.x = Math.max(20, Math.min(LOGICAL_W - 20, ai.x + dir * LEVELS[currentLevel].moveStep));
+            ai.fuel--;
+            settleTanks();
+            checkCratePickups();
+            syncUI();
+            setTimeout(stepMove, 140);
+          };
+          stepMove();
+          return;
+        }
+
+        aiPickWeaponAndFire(mySession);
+      }
+
+      function aiPickWeaponAndFire(mySession) {
+        if (mySession !== sessionId || phase !== "ai_thinking") return;
         const ai = tanks[1];
         const target = tanks[0];
 
-        // Pick weapon
-        if (ai.ammo.bertha > 0 && Math.random() < 0.4) ai.weapon = "bertha";
+        const railClear = ai.ammo.rail > 0 && hasClearLineOfSight(ai.x, ai.y - 12, target.x, target.y - 8);
+        if (railClear && Math.random() < 0.75) {
+          ai.weapon = "rail";
+          const dx = target.x - ai.x;
+          const dy = (target.y - 8) - (ai.y - 12);
+          let deg = (Math.atan2(-dy, dx) * 180) / Math.PI;
+          deg = Math.max(5, Math.min(175, Math.round(deg + (Math.random() * 3 - 1.5))));
+          ai.angle = deg;
+          ai.power = 85;
+          phase = "aim";
+          syncUI();
+          fireWeapon();
+          return;
+        }
+
+        // Pick ballistic weapon
+        if (ai.ammo.nuke > 0 && Math.random() < 0.7) ai.weapon = "nuke";
+        else if (ai.ammo.cluster > 0 && Math.random() < 0.65) ai.weapon = "cluster";
+        else if (ai.ammo.bertha > 0 && Math.random() < 0.4) ai.weapon = "bertha";
         else if (ai.ammo.triple > 0 && Math.random() < 0.35) ai.weapon = "triple";
         else ai.weapon = "shell";
 
@@ -631,26 +1057,84 @@
       }
 
       function update(dt) {
+        // Parachute crates
+        if (LEVELS[currentLevel].hasDrops && crates.length > 0) {
+          let landedAny = false;
+          for (const c of crates) {
+            if (!c.landed) {
+              const ix = Math.max(16, Math.min(LOGICAL_W - 16, Math.round(c.x)));
+              c.targetY = terrain[ix];
+              c.y += 115 * dt;
+              if (c.y >= c.targetY) {
+                c.y = c.targetY;
+                c.landed = true;
+                landedAny = true;
+              }
+            }
+          }
+          if (landedAny || crates.some((c) => !c.landed)) {
+            checkCratePickups();
+          }
+        }
+
         // Projectiles
         if (phase === "firing") {
           for (let i = projectiles.length - 1; i >= 0; i--) {
             const p = projectiles[i];
+            const w = WEAPONS[p.weaponKey];
             p.trail.push({ x: p.x, y: p.y });
             if (p.trail.length > 14) p.trail.shift();
 
-            p.vx += wind * dt;
-            p.vy += GRAVITY * dt;
+            if (!w.straight) {
+              p.vx += wind * dt;
+              p.vy += GRAVITY * dt;
+            }
             p.x += p.vx * dt;
             p.y += p.vy * dt;
 
-            if (p.x < 0 || p.x >= LOGICAL_W || p.y > LOGICAL_H + 20) {
+            if (p.x < 0 || p.x >= LOGICAL_W || p.y < -200 || p.y > LOGICAL_H + 20) {
+              projectiles.splice(i, 1);
+              continue;
+            }
+
+            // Cluster bomb mid-air split after apex
+            if (w.splitCount && !p.hasSplit && p.vy > 25) {
+              p.hasSplit = true;
+              playSound("split");
+              for (let k = 0; k < w.splitCount; k++) {
+                const offset = k - Math.floor(w.splitCount / 2);
+                projectiles.push({
+                  x: p.x,
+                  y: p.y,
+                  vx: p.vx + offset * 56,
+                  vy: p.vy * 0.65 - 15,
+                  weaponKey: p.weaponKey,
+                  bouncesLeft: 0,
+                  hasSplit: true,
+                  trail: [],
+                  owner: p.owner
+                });
+              }
+              for (let k = 0; k < 14; k++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = Math.random() * 90 + 25;
+                particles.push({
+                  x: p.x,
+                  y: p.y,
+                  vx: Math.cos(ang) * spd,
+                  vy: Math.sin(ang) * spd,
+                  r: 2.2,
+                  color: w.color,
+                  life: 0.3
+                });
+              }
               projectiles.splice(i, 1);
               continue;
             }
 
             const ix = Math.max(0, Math.min(LOGICAL_W - 1, Math.floor(p.x)));
             // Direct tank hit check
-            const hitTank = tanks.find((t) => Math.hypot(t.x - p.x, (t.y - 8) - p.y) < 15);
+            const hitTank = tanks.find((t) => t.hp > 0 && Math.hypot(t.x - p.x, (t.y - 8) - p.y) < 15);
             if (hitTank || p.y >= terrain[ix]) {
               if (!hitTank && p.bouncesLeft > 0) {
                 p.bouncesLeft--;
@@ -671,6 +1155,15 @@
           }
         }
 
+        // Shockwaves
+        for (let i = shockwaves.length - 1; i >= 0; i--) {
+          const sw = shockwaves[i];
+          sw.life -= dt;
+          const progress = 1 - Math.max(0, sw.life / sw.maxLife);
+          sw.r = 10 + (sw.maxR - 10) * progress;
+          if (sw.life <= 0) shockwaves.splice(i, 1);
+        }
+
         // Particles
         for (let i = particles.length - 1; i >= 0; i--) {
           const pt = particles[i];
@@ -681,7 +1174,7 @@
           if (pt.life <= 0) particles.splice(i, 1);
         }
 
-        // Floating damage text
+        // Floating damage & pickup text
         for (let i = floatingTexts.length - 1; i >= 0; i--) {
           const ft = floatingTexts[i];
           ft.y -= 28 * dt;
@@ -693,14 +1186,16 @@
       function draw() {
         const w = canvas.width;
         const h = canvas.height;
+        const lvl = LEVELS[currentLevel];
+        const nowMs = performance.now();
         ctx.save();
         ctx.scale(w / LOGICAL_W, h / LOGICAL_H);
 
         // Sky gradient
         const sky = ctx.createLinearGradient(0, 0, 0, LOGICAL_H);
-        sky.addColorStop(0, "#090f1f");
-        sky.addColorStop(0.65, "#172554");
-        sky.addColorStop(1, "#1e293b");
+        sky.addColorStop(0, lvl.skyColors[0]);
+        sky.addColorStop(0.65, lvl.skyColors[1]);
+        sky.addColorStop(1, lvl.skyColors[2]);
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, LOGICAL_W, LOGICAL_H);
 
@@ -721,38 +1216,92 @@
         ctx.lineTo(LOGICAL_W - 1, LOGICAL_H);
         ctx.closePath();
         const dirtGrad = ctx.createLinearGradient(0, LOGICAL_H * 0.4, 0, LOGICAL_H);
-        dirtGrad.addColorStop(0, "#3f6212");
-        dirtGrad.addColorStop(0.15, "#57534e");
-        dirtGrad.addColorStop(1, "#292524");
+        dirtGrad.addColorStop(0, lvl.terrainColors[0]);
+        dirtGrad.addColorStop(0.15, lvl.terrainColors[1]);
+        dirtGrad.addColorStop(1, lvl.terrainColors[2]);
         ctx.fillStyle = dirtGrad;
         ctx.fill();
 
-        // Grass crest
+        // Terrain crest
         ctx.beginPath();
         for (let x = 0; x < LOGICAL_W; x++) {
           if (x === 0) ctx.moveTo(x, terrain[x]);
           else ctx.lineTo(x, terrain[x]);
         }
-        ctx.strokeStyle = "#84cc16";
+        ctx.strokeStyle = lvl.crestColor;
         ctx.lineWidth = 3;
         ctx.stroke();
+
+        // Level 2 Supply Crates
+        for (const c of crates) {
+          const pulse = 0.5 + 0.5 * Math.sin(nowMs * 0.005 + c.swaySeed);
+          const swayX = c.landed ? 0 : Math.sin(nowMs * 0.004 + c.swaySeed) * 4;
+          const cx = c.x + swayX;
+          const cy = c.y;
+
+          // Parachute canopy while falling
+          if (!c.landed) {
+            ctx.strokeStyle = "rgba(226, 232, 240, 0.7)";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(cx - 11, cy - 28);
+            ctx.lineTo(cx - 5, cy - 16);
+            ctx.moveTo(cx + 11, cy - 28);
+            ctx.lineTo(cx + 5, cy - 16);
+            ctx.stroke();
+
+            ctx.fillStyle = c.accent;
+            ctx.beginPath();
+            ctx.arc(cx, cy - 28, 12, Math.PI, 0);
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            // Ground glow
+            ctx.fillStyle = c.kind === "armor" ? `rgba(34, 211, 238, ${0.14 + pulse * 0.14})` : `rgba(236, 72, 153, ${0.14 + pulse * 0.14})`;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy - 1, 16, 4.5, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          // Crate box
+          ctx.fillStyle = "#0f172a";
+          ctx.strokeStyle = c.accent;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(cx - 10, cy - 17, 20, 16, 3);
+          ctx.fill();
+          ctx.stroke();
+
+          // Emblem & label
+          ctx.fillStyle = c.accent;
+          ctx.font = "bold 10px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(c.kind === "armor" ? "🛡" : "★", cx, cy - 5.5);
+
+          ctx.font = "bold 9px Inter, sans-serif";
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillText(c.shortLabel, cx, c.landed ? cy - 21 : cy - 43);
+        }
 
         // Aim preview dots for active human player
         if (phase === "aim" && !(vsAI && currentTurn === 1)) {
           const active = tanks[currentTurn];
+          const aw = WEAPONS[active.weapon] || WEAPONS.shell;
           const rad = (active.angle * Math.PI) / 180;
-          const speed = (active.power / 100) * MAX_POWER_SPEED;
+          const speed = (active.power / 100) * MAX_POWER_SPEED * (aw.speedMult || 1);
           let ax = active.x + Math.cos(rad) * 20;
           let ay = active.y - 12 - Math.sin(rad) * 20;
           let avx = Math.cos(rad) * speed;
           let avy = -Math.sin(rad) * speed;
           for (let i = 1; i <= 8; i++) {
-            const tStep = 0.045;
-            avx += wind * tStep;
-            avy += GRAVITY * tStep;
+            const tStep = aw.straight ? 0.032 : 0.045;
+            if (!aw.straight) {
+              avx += wind * tStep;
+              avy += GRAVITY * tStep;
+            }
             ax += avx * tStep;
             ay += avy * tStep;
-            ctx.fillStyle = `rgba(255,255,255,${0.75 - i * 0.08})`;
+            ctx.fillStyle = aw.straight ? `rgba(34,211,238,${0.85 - i * 0.08})` : `rgba(255,255,255,${0.75 - i * 0.08})`;
             ctx.beginPath();
             ctx.arc(ax, ay, 2.2, 0, Math.PI * 2);
             ctx.fill();
@@ -770,6 +1319,16 @@
             ctx.lineWidth = 2;
             ctx.beginPath();
             ctx.arc(t.x, t.y - 8, 22, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Armor shield arc (Level 2)
+          if (t.armor > 0) {
+            const alpha = Math.min(0.85, 0.35 + (t.armor / 75) * 0.5);
+            ctx.strokeStyle = `rgba(34, 211, 238, ${alpha})`;
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.arc(t.x, t.y - 8, 19, Math.PI * 1.08, -Math.PI * 0.08);
             ctx.stroke();
           }
 
@@ -818,6 +1377,17 @@
           ctx.fill();
         }
 
+        // Shockwaves
+        for (const sw of shockwaves) {
+          ctx.strokeStyle = sw.color;
+          ctx.lineWidth = 3;
+          ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+          ctx.beginPath();
+          ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = 1;
+
         // Particles
         for (const pt of particles) {
           ctx.fillStyle = pt.color;
@@ -828,8 +1398,8 @@
         }
         ctx.globalAlpha = 1;
 
-        // Floating damage text
-        ctx.font = "bold 16px Inter, sans-serif";
+        // Floating damage & pickup text
+        ctx.font = "bold 15px Inter, sans-serif";
         ctx.textAlign = "center";
         for (const ft of floatingTexts) {
           ctx.fillStyle = ft.color;
@@ -854,9 +1424,10 @@
         if (phase !== "aim" || (vsAI && currentTurn === 1)) return;
         const t = tanks[currentTurn];
         if (t.fuel <= 0) return;
-        t.x = Math.max(20, Math.min(LOGICAL_W - 20, t.x + dir * 18));
+        t.x = Math.max(20, Math.min(LOGICAL_W - 20, t.x + dir * LEVELS[currentLevel].moveStep));
         t.fuel--;
         settleTanks();
+        checkCratePickups();
         syncUI();
       }
 
@@ -889,8 +1460,8 @@
       document.getElementById("angle-inc").addEventListener("click", () => adjustAngle(2));
       document.getElementById("power-dec").addEventListener("click", () => adjustPower(-2));
       document.getElementById("power-inc").addEventListener("click", () => adjustPower(2));
-      document.getElementById("move-left").addEventListener("click", () => moveTank(-1));
-      document.getElementById("move-right").addEventListener("click", () => moveTank(1));
+      moveLeftBtn.addEventListener("click", () => moveTank(-1));
+      moveRightBtn.addEventListener("click", () => moveTank(1));
 
       weaponSelect.addEventListener("change", (e) => {
         if (phase !== "aim") return;
@@ -898,6 +1469,9 @@
       });
 
       fireBtn.addEventListener("click", fireWeapon);
+
+      lvl1Btn.addEventListener("click", () => initGame(1));
+      lvl2Btn.addEventListener("click", () => initGame(2));
 
       modeBtn.addEventListener("click", () => {
         vsAI = !vsAI;
@@ -910,8 +1484,13 @@
         muteBtn.textContent = muted ? "🔇" : "🔊";
       });
 
-      resetBtn.addEventListener("click", initGame);
-      playAgainBtn.addEventListener("click", initGame);
+      resetBtn.addEventListener("click", () => initGame());
+      modalPrimaryBtn.addEventListener("click", () => {
+        if (modalPrimaryAction) modalPrimaryAction();
+      });
+      modalSecondaryBtn.addEventListener("click", () => {
+        if (modalSecondaryAction) modalSecondaryAction();
+      });
 
       window.addEventListener("keydown", (e) => {
         if (phase !== "aim" || (vsAI && currentTurn === 1)) return;
@@ -931,7 +1510,7 @@
 
       window.onload = () => {
         resizeCanvas();
-        initGame();
+        initGame(1);
         if (rafId) cancelAnimationFrame(rafId);
         rafId = requestAnimationFrame(loop);
       };

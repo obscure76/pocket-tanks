@@ -1,0 +1,26 @@
+{
+  "name": "Pocket Artillery — Tank Battle",
+  "short_name": "Pocket Artillery",
+  "description": "Free, ad-free turn-based tank artillery game with online multiplayer, AI opponent, and 2 levels.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "categories": ["games", "strategy"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

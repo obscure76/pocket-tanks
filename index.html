@@ -65,7 +65,7 @@
       <div class="flex flex-col">
         <div class="flex items-center gap-2">
           <span class="w-3 h-3 rounded-full bg-sky-400 inline-block"></span>
-          <span class="text-xs font-bold uppercase tracking-wider text-sky-300">P1 Blue</span>
+          <span id="p1-name" class="text-xs font-bold uppercase tracking-wider text-sky-300">P1 Blue</span>
           <span id="p1-hp-text" class="text-xs font-extrabold text-white">100 HP</span>
         </div>
         <div class="w-28 sm:w-36 h-2 bg-slate-800 rounded-full overflow-hidden mt-1">
@@ -93,7 +93,12 @@
       </div>
       <div class="h-6 w-px bg-slate-700"></div>
       <div class="flex items-center gap-1.5">
-        <button id="mode-btn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition" title="Toggle vs AI or 2-Player Hotseat">Mode: vs AI</button>
+        <select id="mode-select" class="bg-slate-700 hover:bg-slate-600 text-slate-100 text-xs font-semibold rounded-lg px-2 py-1 border border-slate-600 cursor-pointer focus:outline-none" title="Game Mode">
+          <option value="online">Online (Auto-AI)</option>
+          <option value="ai">vs AI</option>
+          <option value="hotseat">2P Hotseat</option>
+        </select>
+        <button id="invite-btn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition" title="Create & copy private friend invite link">Invite</button>
         <button id="mute-btn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 transition" title="Toggle Sound">🔊</button>
         <button id="reset-btn" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 transition">New Game</button>
       </div>
@@ -127,6 +132,14 @@
       <!-- Level Banner -->
       <div id="level-banner" class="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-slate-950/70 border border-slate-700/70 backdrop-blur-sm text-[11px] font-semibold text-slate-200 whitespace-nowrap">
         Level 1: Classic Duel
+      </div>
+
+      <!-- Online Matchmaking / Status Banner -->
+      <div id="match-banner" class="hidden absolute top-11 left-1/2 -translate-x-1/2 z-10 flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/95 border border-sky-500/40 shadow-lg backdrop-blur-sm text-xs text-slate-100 whitespace-nowrap">
+        <span id="match-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+        <span id="match-text">Finding opponent…</span>
+        <button id="play-ai-now-btn" class="px-2 py-0.5 rounded-md bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-[11px] transition">Play AI Now</button>
+        <button id="copy-room-btn" class="hidden px-2 py-0.5 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px] transition">Copy Link</button>
       </div>
 
       <!-- Game Over Modal -->
@@ -207,7 +220,7 @@
         <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[11px] font-semibold border border-emerald-500/30">100% Free · No Ads · No Signup</span>
       </div>
       <p class="text-slate-400 mb-3">
-        Inspired by classic turn-based artillery games like Pocket Tanks, Pocket Artillery lets you battle an AI opponent or a friend in 2-player hotseat mode directly in your browser. Account for changing wind speed, carve craters into destructible 2D terrain, and pick the right weapon to knock out the enemy tank.
+        Inspired by classic turn-based artillery games like Pocket Tanks, Pocket Artillery lets you battle online against other players (with automatic AI fallback if nobody is available—no login needed), challenge AI Red solo, or play a friend in 2-player hotseat mode. Use the Invite button to share a private room link.
       </p>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
@@ -358,8 +371,25 @@
       }
 
       // Game State
+      const APP_ID = "pocket-artillery-obscure76-v1";
+      const MATCH_WAIT_SECONDS = 7;
+
       let currentLevel = 1;
-      let vsAI = true;
+      let gameMode = "online"; // "online" | "ai" | "hotseat"
+      let onlineState = "idle"; // "idle" | "searching" | "waiting_invite" | "connected" | "fallback_ai"
+      let localPlayerId = 0; // 0 = P1 Blue (Host), 1 = P2 Red (Guest)
+      let aiPlayerId = 1;
+      let netSession = 0;
+      let trysteroMod = null;
+      let lobbyRoom = null;
+      let matchRoom = null;
+      let gameAction = null;
+      let remotePeerId = null;
+      let matchCountdownTimer = null;
+      let bannerHideTimer = null;
+      let aimSyncTimer = null;
+      let pendingTurnSync = null;
+
       let terrain = new Float32Array(LOGICAL_W);
       let stars = [];
       let tanks = [];
@@ -373,13 +403,14 @@
       let projectiles = [];
       let particles = [];
       let floatingTexts = [];
-      let phase = "aim"; // "aim" | "firing" | "ai_thinking" | "gameover"
+      let phase = "aim"; // "matching" | "aim" | "firing" | "syncing" | "ai_thinking" | "gameover"
       let lastTime = 0;
       let rafId = null;
       let modalPrimaryAction = null;
       let modalSecondaryAction = null;
 
       // DOM Refs
+      const p1Name = document.getElementById("p1-name");
       const p1HpText = document.getElementById("p1-hp-text");
       const p2HpText = document.getElementById("p2-hp-text");
       const p1HpBar = document.getElementById("p1-hp-bar");
@@ -394,6 +425,11 @@
       const lvl1Btn = document.getElementById("lvl1-btn");
       const lvl2Btn = document.getElementById("lvl2-btn");
       const levelBanner = document.getElementById("level-banner");
+      const matchBanner = document.getElementById("match-banner");
+      const matchDot = document.getElementById("match-dot");
+      const matchText = document.getElementById("match-text");
+      const playAiNowBtn = document.getElementById("play-ai-now-btn");
+      const copyRoomBtn = document.getElementById("copy-room-btn");
       const turnBadge = document.getElementById("turn-badge");
       const windLabel = document.getElementById("wind-label");
       const angleSlider = document.getElementById("angle-slider");
@@ -405,7 +441,8 @@
       const moveRightBtn = document.getElementById("move-right");
       const weaponSelect = document.getElementById("weapon-select");
       const fireBtn = document.getElementById("fire-btn");
-      const modeBtn = document.getElementById("mode-btn");
+      const modeSelect = document.getElementById("mode-select");
+      const inviteBtn = document.getElementById("invite-btn");
       const muteBtn = document.getElementById("mute-btn");
       const resetBtn = document.getElementById("reset-btn");
       const gameoverModal = document.getElementById("gameover-modal");
@@ -414,6 +451,404 @@
       const winnerSub = document.getElementById("winner-sub");
       const modalPrimaryBtn = document.getElementById("modal-primary-btn");
       const modalSecondaryBtn = document.getElementById("modal-secondary-btn");
+
+      function isAIMode() {
+        return gameMode === "ai" || (gameMode === "online" && onlineState === "fallback_ai");
+      }
+
+      function isOnlineMatch() {
+        return gameMode === "online" && onlineState === "connected";
+      }
+
+      function canControlLocally() {
+        if (phase !== "aim") return false;
+        if (isAIMode() && currentTurn === aiPlayerId) return false;
+        if (isOnlineMatch() && currentTurn !== localPlayerId) return false;
+        return true;
+      }
+
+      function showMatchBanner(text, opts) {
+        const { dotClass = "bg-amber-400 animate-pulse", showPlayAI = false, showCopy = false, autoHideMs = 0 } = opts || {};
+        clearTimeout(bannerHideTimer);
+        matchText.textContent = text;
+        matchDot.className = `w-2 h-2 rounded-full ${dotClass}`;
+        playAiNowBtn.classList.toggle("hidden", !showPlayAI);
+        copyRoomBtn.classList.toggle("hidden", !showCopy);
+        matchBanner.classList.remove("hidden");
+        if (autoHideMs > 0) {
+          bannerHideTimer = setTimeout(() => {
+            matchBanner.classList.add("hidden");
+          }, autoHideMs);
+        }
+      }
+
+      function hideMatchBanner() {
+        clearTimeout(bannerHideTimer);
+        matchBanner.classList.add("hidden");
+      }
+
+      async function loadTrystero() {
+        if (trysteroMod) return trysteroMod;
+        const urls = [
+          "https://esm.sh/trystero@0.27.0",
+          "https://cdn.jsdelivr.net/npm/trystero@0.27.0/+esm"
+        ];
+        for (const url of urls) {
+          try {
+            const mod = await Promise.race([
+              import(url),
+              new Promise((_, reject) => setTimeout(() => reject(new Error("CDN timeout")), 4500))
+            ]);
+            if (mod && typeof mod.joinRoom === "function") {
+              trysteroMod = mod;
+              return trysteroMod;
+            }
+          } catch (_) {}
+        }
+        return null;
+      }
+
+      async function cleanupNetwork() {
+        netSession++;
+        clearInterval(matchCountdownTimer);
+        clearTimeout(aimSyncTimer);
+        aimSyncTimer = null;
+        pendingTurnSync = null;
+        remotePeerId = null;
+        gameAction = null;
+        if (lobbyRoom) {
+          const r = lobbyRoom;
+          lobbyRoom = null;
+          try { await r.leave(); } catch (_) {}
+        }
+        if (matchRoom) {
+          const r = matchRoom;
+          matchRoom = null;
+          try { await r.leave(); } catch (_) {}
+        }
+      }
+
+      function sendNetMessage(payload) {
+        if (!gameAction || !isOnlineMatch()) return;
+        try {
+          const opts = remotePeerId ? { target: remotePeerId } : undefined;
+          const res = gameAction.send(payload, opts);
+          if (res && typeof res.catch === "function") res.catch(() => {});
+        } catch (_) {}
+      }
+
+      function scheduleNetworkAimSync() {
+        if (!isOnlineMatch() || !gameAction || currentTurn !== localPlayerId) return;
+        if (aimSyncTimer) return;
+        aimSyncTimer = setTimeout(() => {
+          aimSyncTimer = null;
+          if (!isOnlineMatch() || !gameAction || currentTurn !== localPlayerId) return;
+          const t = tanks[localPlayerId];
+          sendNetMessage({ type: "aim", angle: t.angle, power: t.power, weapon: t.weapon });
+        }, 90);
+      }
+
+      function buildMatchInitPayload() {
+        return {
+          type: "match_init",
+          level: currentLevel,
+          terrain: Array.from(terrain, (v) => Math.round(v * 10) / 10),
+          crates: crates.map((c) => ({ ...c })),
+          wind,
+          tanks: tanks.map((t) => ({ ...t, ammo: { ...t.ammo } }))
+        };
+      }
+
+      async function fallbackToAI(reason) {
+        await cleanupNetwork();
+        gameMode = "online";
+        onlineState = "fallback_ai";
+        aiPlayerId = 1;
+        localPlayerId = 0;
+        modeSelect.value = "online";
+        showMatchBanner(reason || "No players online — playing vs AI Red", {
+          dotClass: "bg-sky-400",
+          autoHideMs: 3600
+        });
+        initGame(currentLevel);
+      }
+
+      function handleOpponentDisconnect() {
+        const myRemoteIndex = localPlayerId === 0 ? 1 : 0;
+        cleanupNetwork();
+        onlineState = "fallback_ai";
+        aiPlayerId = myRemoteIndex;
+        showMatchBanner("Opponent disconnected — AI took over!", {
+          dotClass: "bg-amber-400",
+          autoHideMs: 4000
+        });
+        if (phase === "matching" || phase === "syncing") {
+          initGame(currentLevel);
+          return;
+        }
+        if (phase === "aim" && currentTurn === aiPlayerId) {
+          phase = "ai_thinking";
+          syncUI();
+          const mySession = sessionId;
+          setTimeout(() => runAITurn(mySession), 650);
+        } else {
+          syncUI();
+        }
+      }
+
+      function applyTurnSync(data) {
+        if (!data) return;
+        pendingTurnSync = null;
+        projectiles = [];
+        if (Array.isArray(data.tanks)) {
+          for (let i = 0; i < 2; i++) {
+            tanks[i] = { ...data.tanks[i], ammo: { ...data.tanks[i].ammo } };
+          }
+        }
+        if (Array.isArray(data.crates)) {
+          crates = data.crates.map((c) => ({ ...c }));
+        }
+        wind = data.wind;
+        turnCount = data.turnCount;
+        currentTurn = data.nextTurn;
+
+        if (data.gameover) {
+          phase = "gameover";
+          configureGameOverModal();
+          gameoverModal.classList.remove("hidden");
+        } else {
+          phase = "aim";
+        }
+        syncUI();
+      }
+
+      async function enterMatchRoom(mod, roomName, myNet, expectedPeerId) {
+        if (myNet !== netSession) return;
+        let selfPeer = "";
+        try {
+          matchRoom = mod.joinRoom({ appId: APP_ID }, roomName);
+          gameAction = matchRoom.makeAction("game");
+          if (onlineState !== "waiting_invite") {
+            showMatchBanner("Connecting to opponent…", { dotClass: "bg-amber-400 animate-pulse", showPlayAI: true });
+          }
+
+          gameAction.onMessage((data, ctx) => {
+            if (myNet !== netSession || !data || !data.type) return;
+
+            if (data.type === "guest_ready") {
+              if (localPlayerId === 0 && onlineState === "connected") {
+                sendNetMessage(buildMatchInitPayload());
+              }
+              return;
+            }
+
+            if (data.type === "match_init") {
+              if (!remotePeerId && ctx && ctx.peerId) remotePeerId = ctx.peerId;
+              localPlayerId = 1;
+              onlineState = "connected";
+              clearInterval(matchCountdownTimer);
+              sessionId++;
+              currentLevel = data.level;
+              terrain = Float32Array.from(data.terrain);
+              generateStars();
+              crates = (data.crates || []).map((c) => ({ ...c }));
+              wind = data.wind;
+              tanks = data.tanks.map((t) => ({ ...t, ammo: { ...t.ammo } }));
+              currentTurn = 0;
+              turnCount = 0;
+              projectiles = [];
+              particles = [];
+              shockwaves = [];
+              floatingTexts = [];
+              pendingTurnSync = null;
+              phase = "aim";
+              gameoverModal.classList.add("hidden");
+              syncUI();
+            } else if (data.type === "aim") {
+              if (currentTurn !== localPlayerId && phase === "aim") {
+                const t = tanks[currentTurn];
+                t.angle = data.angle;
+                t.power = data.power;
+                t.weapon = data.weapon;
+                syncUI();
+              }
+            } else if (data.type === "move") {
+              if (currentTurn !== localPlayerId && phase === "aim") {
+                const t = tanks[currentTurn];
+                t.x = data.x;
+                t.fuel = data.fuel;
+                settleTanks();
+                checkCratePickups();
+                syncUI();
+              }
+            } else if (data.type === "fire") {
+              if (currentTurn !== localPlayerId) {
+                const t = tanks[currentTurn];
+                t.x = data.x;
+                t.y = data.y;
+                t.angle = data.angle;
+                t.power = data.power;
+                t.weapon = data.weapon;
+                phase = "aim";
+                executeFire();
+              }
+            } else if (data.type === "turn_sync") {
+              if (localPlayerId !== 0) {
+                if (phase === "firing" && projectiles.length > 0) {
+                  pendingTurnSync = data;
+                } else {
+                  applyTurnSync(data);
+                }
+              }
+            } else if (data.type === "request_restart") {
+              if (localPlayerId === 0) {
+                initGame(typeof data.level === "number" ? data.level : currentLevel);
+                sendNetMessage(buildMatchInitPayload());
+              }
+            }
+          });
+
+          const self = await matchRoom.getSelf();
+          selfPeer = self && self.peerId ? self.peerId : "";
+        } catch (_) {
+          if (myNet === netSession) fallbackToAI("WebRTC unavailable — playing vs AI Red");
+          return;
+        }
+        if (myNet !== netSession || !matchRoom) return;
+
+        matchRoom.onPeerJoin((arg) => {
+          const peerId = typeof arg === "string" ? arg : (arg && arg.peerId);
+          if (myNet !== netSession || !peerId || remotePeerId) return;
+          remotePeerId = peerId;
+          localPlayerId = selfPeer < peerId ? 0 : 1;
+          onlineState = "connected";
+          clearInterval(matchCountdownTimer);
+          showMatchBanner(
+            `Connected! You are ${localPlayerId === 0 ? "P1 Blue" : "P2 Red"}`,
+            { dotClass: "bg-emerald-400", autoHideMs: 3200 }
+          );
+          if (localPlayerId === 0) {
+            initGame(currentLevel);
+            sendNetMessage(buildMatchInitPayload());
+          } else {
+            sendNetMessage({ type: "guest_ready" });
+            syncUI();
+          }
+        }, { replay: true });
+
+        matchRoom.onPeerLeave((arg) => {
+          const peerId = typeof arg === "string" ? arg : (arg && arg.peerId);
+          if (myNet !== netSession) return;
+          if (remotePeerId && (!peerId || peerId === remotePeerId) && onlineState === "connected") {
+            handleOpponentDisconnect();
+          }
+        });
+      }
+
+      async function startOnlineMatchmaking(inviteCode) {
+        await cleanupNetwork();
+        const myNet = netSession;
+        gameMode = "online";
+        modeSelect.value = "online";
+        aiPlayerId = 1;
+        localPlayerId = 0;
+        onlineState = inviteCode ? "waiting_invite" : "searching";
+        initGame(currentLevel);
+        phase = "matching";
+        syncUI();
+
+        if (inviteCode) {
+          showMatchBanner(`Waiting for friend (${inviteCode})…`, {
+            dotClass: "bg-emerald-400 animate-pulse",
+            showPlayAI: true,
+            showCopy: true
+          });
+        } else {
+          let secs = MATCH_WAIT_SECONDS;
+          showMatchBanner(`Finding opponent… (AI in ${secs}s)`, {
+            dotClass: "bg-amber-400 animate-pulse",
+            showPlayAI: true
+          });
+          matchCountdownTimer = setInterval(() => {
+            if (myNet !== netSession || onlineState !== "searching") {
+              clearInterval(matchCountdownTimer);
+              return;
+            }
+            secs--;
+            if (secs <= 0) {
+              clearInterval(matchCountdownTimer);
+              fallbackToAI("No players online — playing vs AI Red");
+            } else {
+              showMatchBanner(`Finding opponent… (AI in ${secs}s)`, {
+                dotClass: "bg-amber-400 animate-pulse",
+                showPlayAI: true
+              });
+            }
+          }, 1000);
+        }
+
+        const mod = await loadTrystero();
+        if (myNet !== netSession) return;
+        if (!mod) {
+          fallbackToAI("Network unavailable — playing vs AI Red");
+          return;
+        }
+
+        if (inviteCode) {
+          await enterMatchRoom(mod, `room-${inviteCode}`, myNet, null);
+          return;
+        }
+
+        let myPeerId = "";
+        let pairAction = null;
+        let paired = false;
+        try {
+          lobbyRoom = mod.joinRoom({ appId: APP_ID }, "quick-match-lobby-v1");
+          pairAction = lobbyRoom.makeAction("pair");
+          pairAction.onMessage(async (data, ctx) => {
+            if (myNet !== netSession || paired || onlineState !== "searching") return;
+            if (!data || data.type !== "pair" || !data.matchRoomId) return;
+            paired = true;
+            const peerId = (ctx && ctx.peerId) || data.from;
+            clearInterval(matchCountdownTimer);
+            if (lobbyRoom) {
+              const r = lobbyRoom;
+              lobbyRoom = null;
+              try { await r.leave(); } catch (_) {}
+            }
+            if (myNet !== netSession) return;
+            await enterMatchRoom(mod, data.matchRoomId, myNet, peerId);
+          });
+          const self = await lobbyRoom.getSelf();
+          myPeerId = self && self.peerId ? self.peerId : "";
+        } catch (_) {
+          if (myNet === netSession) fallbackToAI("WebRTC unavailable — playing vs AI Red");
+          return;
+        }
+        if (myNet !== netSession || !lobbyRoom) return;
+
+        lobbyRoom.onPeerJoin(async (arg) => {
+          const peerId = typeof arg === "string" ? arg : (arg && arg.peerId);
+          if (myNet !== netSession || paired || onlineState !== "searching" || !peerId) return;
+          if (myPeerId < peerId) {
+            paired = true;
+            const matchRoomId = `match-${myPeerId.slice(0, 6)}-${peerId.slice(0, 6)}-${Date.now().toString(36)}`;
+            clearInterval(matchCountdownTimer);
+            try {
+              await pairAction.send({ type: "pair", matchRoomId, from: myPeerId }, { target: peerId });
+            } catch (_) {}
+            setTimeout(async () => {
+              if (lobbyRoom) {
+                const r = lobbyRoom;
+                lobbyRoom = null;
+                try { await r.leave(); } catch (_) {}
+              }
+              if (myNet !== netSession) return;
+              await enterMatchRoom(mod, matchRoomId, myNet, peerId);
+            }, 150);
+          }
+        }, { replay: true });
+      }
 
       function resizeCanvas() {
         const rect = wrap.getBoundingClientRect();
@@ -558,7 +993,7 @@
             color: "#38bdf8", dark: "#0284c7"
           },
           {
-            id: 1, name: vsAI ? "AI Red" : "Player 2", x: 865, y: terrain[865], hp: 100, armor: 0,
+            id: 1, name: isAIMode() ? "AI Red" : "Player 2", x: 865, y: terrain[865], hp: 100, armor: 0,
             angle: 135, power: 62, fuel: lvl.fuelPerTurn, weapon: "shell", ammo: makeAmmo(),
             color: "#fb7185", dark: "#e11d48"
           }
@@ -573,6 +1008,7 @@
         particles = [];
         shockwaves = [];
         floatingTexts = [];
+        pendingTurnSync = null;
         phase = "aim";
         rollWind();
         gameoverModal.classList.add("hidden");
@@ -603,8 +1039,18 @@
         p2HpText.textContent = `${Math.max(0, tanks[1].hp)} HP`;
         p1HpBar.style.width = `${Math.max(0, tanks[0].hp)}%`;
         p2HpBar.style.width = `${Math.max(0, tanks[1].hp)}%`;
-        p2Name.textContent = vsAI ? "AI Red" : "Player 2";
-        modeBtn.textContent = vsAI ? "Mode: vs AI" : "Mode: 2P";
+
+        if (isOnlineMatch()) {
+          p1Name.textContent = localPlayerId === 0 ? "P1 Blue (You)" : "P1 Blue (Online)";
+          p2Name.textContent = localPlayerId === 1 ? "P2 Red (You)" : "P2 Red (Online)";
+        } else if (isAIMode()) {
+          p1Name.textContent = aiPlayerId === 0 ? "AI Blue" : "P1 Blue";
+          p2Name.textContent = aiPlayerId === 1 ? "AI Red" : "P2 Red";
+        } else {
+          p1Name.textContent = "P1 Blue";
+          p2Name.textContent = "Player 2";
+        }
+        modeSelect.value = gameMode;
 
         // Level buttons & banner
         const activeLvlCls = "px-2 py-0.5 rounded-md text-xs font-bold transition bg-sky-500 text-slate-950";
@@ -626,14 +1072,24 @@
           p2ArmorText.textContent = `🛡 ${tanks[1].armor}`;
         }
 
-        if (phase === "gameover") {
+        if (phase === "matching") {
+          turnBadge.textContent = "Matching...";
+          turnBadge.className = "text-xs font-extrabold uppercase tracking-wider text-amber-400";
+        } else if (phase === "gameover") {
           turnBadge.textContent = "Game Over";
           turnBadge.className = "text-xs font-extrabold uppercase tracking-wider text-amber-400";
+        } else if (isOnlineMatch()) {
+          const myTurn = currentTurn === localPlayerId;
+          turnBadge.textContent = myTurn ? "Your Turn" : "Opponent Turn";
+          turnBadge.className = `text-xs font-extrabold uppercase tracking-wider ${currentTurn === 0 ? "text-sky-400" : "text-rose-400"}`;
+        } else if (isAIMode() && currentTurn === aiPlayerId) {
+          turnBadge.textContent = "AI Thinking...";
+          turnBadge.className = `text-xs font-extrabold uppercase tracking-wider ${aiPlayerId === 0 ? "text-sky-400" : "text-rose-400"}`;
         } else if (currentTurn === 0) {
           turnBadge.textContent = "Player 1 Turn";
           turnBadge.className = "text-xs font-extrabold uppercase tracking-wider text-sky-400";
         } else {
-          turnBadge.textContent = vsAI ? "AI Thinking..." : "Player 2 Turn";
+          turnBadge.textContent = "Player 2 Turn";
           turnBadge.className = "text-xs font-extrabold uppercase tracking-wider text-rose-400";
         }
 
@@ -663,7 +1119,7 @@
         if (!lvl.weapons.includes(t.weapon) || (t.ammo[t.weapon] || 0) <= 0) t.weapon = "shell";
         weaponSelect.value = t.weapon;
 
-        const controlsDisabled = phase !== "aim" || (vsAI && currentTurn === 1);
+        const controlsDisabled = !canControlLocally();
         fireBtn.disabled = controlsDisabled;
         fireBtn.classList.toggle("opacity-50", controlsDisabled);
         angleSlider.disabled = controlsDisabled;
@@ -721,7 +1177,8 @@
                 color: WEAPONS[wKey].color,
                 life: 1.4
               });
-              if (t.id === currentTurn && !(vsAI && currentTurn === 1) && t.weapon === "shell") {
+              const isLocalHuman = (!isAIMode() || t.id !== aiPlayerId) && (!isOnlineMatch() || t.id === localPlayerId);
+              if (t.id === currentTurn && isLocalHuman && t.weapon === "shell") {
                 t.weapon = wKey;
               }
             }
@@ -748,7 +1205,7 @@
         if (changed) syncUI();
       }
 
-      function fireWeapon() {
+      function executeFire() {
         if (phase !== "aim") return;
         ensureAudio();
         const t = tanks[currentTurn];
@@ -781,6 +1238,22 @@
         playSound("fire");
         phase = "firing";
         syncUI();
+      }
+
+      function fireWeapon() {
+        if (!canControlLocally()) return;
+        const t = tanks[currentTurn];
+        if (isOnlineMatch()) {
+          sendNetMessage({
+            type: "fire",
+            x: t.x,
+            y: t.y,
+            angle: t.angle,
+            power: t.power,
+            weapon: t.weapon
+          });
+        }
+        executeFire();
       }
 
       function explode(x, y, weaponKey) {
@@ -851,9 +1324,34 @@
         settleTanks();
       }
 
+      function requestLevelOrRestart(levelNum) {
+        if (isOnlineMatch()) {
+          if (localPlayerId === 0) {
+            initGame(levelNum);
+            sendNetMessage(buildMatchInitPayload());
+          } else {
+            showMatchBanner("Requesting level/rematch from host…", {
+              dotClass: "bg-sky-400 animate-pulse",
+              autoHideMs: 2500
+            });
+            sendNetMessage({ type: "request_restart", level: levelNum });
+          }
+          return;
+        }
+        if (gameMode === "online" && (onlineState === "searching" || onlineState === "waiting_invite")) {
+          initGame(levelNum);
+          phase = "matching";
+          syncUI();
+          return;
+        }
+        initGame(levelNum);
+      }
+
       function configureGameOverModal() {
         const p1Won = tanks[1].hp <= 0 && tanks[0].hp > 0;
         const draw = tanks[0].hp <= 0 && tanks[1].hp <= 0;
+        const aiActive = isAIMode();
+        const humanWonVsAI = aiActive && ((aiPlayerId === 1 && p1Won) || (aiPlayerId === 0 && tanks[0].hp <= 0 && tanks[1].hp > 0));
 
         if (draw) {
           winnerBadge.textContent = "Draw";
@@ -861,33 +1359,39 @@
           winnerSub.textContent = "Both tanks were destroyed in the blast.";
         } else if (p1Won) {
           winnerBadge.textContent = currentLevel === 1 ? "Level 1 Complete" : "Level 2 Complete";
-          winnerTitle.textContent = "Player 1 Wins!";
+          winnerTitle.textContent = isOnlineMatch()
+            ? (localPlayerId === 0 ? "You Win!" : "P1 Blue Wins!")
+            : (aiActive && aiPlayerId === 0 ? "AI Blue Wins!" : "Player 1 Wins!");
           winnerSub.textContent = currentLevel === 1
             ? "Ready for Level 2? Move to grab Armor & Special Weapons!"
             : "You mastered Armor & Special Ops!";
         } else {
-          winnerBadge.textContent = vsAI ? "Defeat" : (currentLevel === 1 ? "Level 1 Complete" : "Level 2 Complete");
-          winnerTitle.textContent = vsAI ? "AI Red Wins!" : "Player 2 Wins!";
-          winnerSub.textContent = vsAI
+          const aiWon = aiActive && !humanWonVsAI;
+          winnerBadge.textContent = aiWon ? "Defeat" : (currentLevel === 1 ? "Level 1 Complete" : "Level 2 Complete");
+          winnerTitle.textContent = isOnlineMatch()
+            ? (localPlayerId === 1 ? "You Win!" : "P2 Red Wins!")
+            : (aiWon ? "AI Red Wins!" : "Player 2 Wins!");
+          winnerSub.textContent = aiWon
             ? "The AI dialed in your position. Try another round!"
             : "Direct hit! Ready for the next battle?";
         }
 
-        if (currentLevel === 1 && (p1Won || (!vsAI && !draw))) {
+        const advanceReady = currentLevel === 1 && (!aiActive ? !draw : humanWonVsAI);
+        if (advanceReady) {
           modalPrimaryBtn.textContent = "Next: Level 2 (Armor & Specials) →";
           modalSecondaryBtn.textContent = "Replay Level 1";
-          modalPrimaryAction = () => initGame(2);
-          modalSecondaryAction = () => initGame(1);
+          modalPrimaryAction = () => requestLevelOrRestart(2);
+          modalSecondaryAction = () => requestLevelOrRestart(1);
         } else if (currentLevel === 1) {
           modalPrimaryBtn.textContent = "Retry Level 1";
           modalSecondaryBtn.textContent = "Try Level 2 →";
-          modalPrimaryAction = () => initGame(1);
-          modalSecondaryAction = () => initGame(2);
+          modalPrimaryAction = () => requestLevelOrRestart(1);
+          modalSecondaryAction = () => requestLevelOrRestart(2);
         } else {
           modalPrimaryBtn.textContent = "Play Level 2 Again";
           modalSecondaryBtn.textContent = "Back to Level 1";
-          modalPrimaryAction = () => initGame(2);
-          modalSecondaryAction = () => initGame(1);
+          modalPrimaryAction = () => requestLevelOrRestart(2);
+          modalSecondaryAction = () => requestLevelOrRestart(1);
         }
       }
 
@@ -898,6 +1402,17 @@
           configureGameOverModal();
           gameoverModal.classList.remove("hidden");
           syncUI();
+          if (isOnlineMatch() && localPlayerId === 0) {
+            sendNetMessage({
+              type: "turn_sync",
+              gameover: true,
+              nextTurn: currentTurn,
+              turnCount,
+              wind,
+              tanks: tanks.map((t) => ({ ...t, ammo: { ...t.ammo } })),
+              crates: crates.map((c) => ({ ...c }))
+            });
+          }
           return;
         }
 
@@ -914,7 +1429,19 @@
         phase = "aim";
         syncUI();
 
-        if (vsAI && currentTurn === 1) {
+        if (isOnlineMatch() && localPlayerId === 0) {
+          sendNetMessage({
+            type: "turn_sync",
+            gameover: false,
+            nextTurn: currentTurn,
+            turnCount,
+            wind,
+            tanks: tanks.map((t) => ({ ...t, ammo: { ...t.ammo } })),
+            crates: crates.map((c) => ({ ...c }))
+          });
+        }
+
+        if (isAIMode() && currentTurn === aiPlayerId) {
           phase = "ai_thinking";
           syncUI();
           const mySession = sessionId;
@@ -957,7 +1484,7 @@
 
       function runAITurn(mySession) {
         if (mySession !== sessionId || phase !== "ai_thinking") return;
-        const ai = tanks[1];
+        const ai = tanks[aiPlayerId];
         const targetCrate = pickBestCrateForAI(ai);
 
         if (targetCrate && Math.abs(ai.x - targetCrate.x) > 16 && ai.fuel > 0) {
@@ -985,8 +1512,8 @@
 
       function aiPickWeaponAndFire(mySession) {
         if (mySession !== sessionId || phase !== "ai_thinking") return;
-        const ai = tanks[1];
-        const target = tanks[0];
+        const ai = tanks[aiPlayerId];
+        const target = tanks[aiPlayerId === 0 ? 1 : 0];
 
         const railClear = ai.ammo.rail > 0 && hasClearLineOfSight(ai.x, ai.y - 12, target.x, target.y - 8);
         if (railClear && Math.random() < 0.75) {
@@ -999,7 +1526,7 @@
           ai.power = 85;
           phase = "aim";
           syncUI();
-          fireWeapon();
+          executeFire();
           return;
         }
 
@@ -1011,11 +1538,13 @@
         else ai.weapon = "shell";
 
         // Simple ballistic search for best (angle, power)
-        let bestAngle = 135;
+        const minA = aiPlayerId === 0 ? 15 : 105;
+        const maxA = aiPlayerId === 0 ? 75 : 165;
+        let bestAngle = aiPlayerId === 0 ? 45 : 135;
         let bestPower = 65;
         let bestDist = Infinity;
 
-        for (let a = 105; a <= 165; a += 4) {
+        for (let a = minA; a <= maxA; a += 4) {
           for (let p = 30; p <= 98; p += 4) {
             const landX = simulateLandingX(ai, a, p);
             const d = Math.abs(landX - target.x);
@@ -1028,11 +1557,11 @@
         }
 
         // Add slight human-like variance
-        ai.angle = Math.max(95, Math.min(175, Math.round(bestAngle + (Math.random() * 6 - 3))));
+        ai.angle = Math.max(5, Math.min(175, Math.round(bestAngle + (Math.random() * 6 - 3))));
         ai.power = Math.max(20, Math.min(100, Math.round(bestPower + (Math.random() * 6 - 3))));
         phase = "aim";
         syncUI();
-        fireWeapon();
+        executeFire();
       }
 
       function simulateLandingX(tank, angle, power) {
@@ -1151,7 +1680,16 @@
           }
 
           if (projectiles.length === 0) {
-            checkWinOrNextTurn();
+            if (isOnlineMatch() && localPlayerId !== 0) {
+              if (pendingTurnSync) {
+                applyTurnSync(pendingTurnSync);
+              } else {
+                phase = "syncing";
+                syncUI();
+              }
+            } else {
+              checkWinOrNextTurn();
+            }
           }
         }
 
@@ -1284,7 +1822,7 @@
         }
 
         // Aim preview dots for active human player
-        if (phase === "aim" && !(vsAI && currentTurn === 1)) {
+        if (canControlLocally()) {
           const active = tanks[currentTurn];
           const aw = WEAPONS[active.weapon] || WEAPONS.shell;
           const rad = (active.angle * Math.PI) / 180;
@@ -1421,40 +1959,60 @@
       }
 
       function moveTank(dir) {
-        if (phase !== "aim" || (vsAI && currentTurn === 1)) return;
+        if (!canControlLocally()) return;
         const t = tanks[currentTurn];
         if (t.fuel <= 0) return;
         t.x = Math.max(20, Math.min(LOGICAL_W - 20, t.x + dir * LEVELS[currentLevel].moveStep));
         t.fuel--;
         settleTanks();
         checkCratePickups();
+        if (isOnlineMatch()) {
+          sendNetMessage({ type: "move", x: t.x, fuel: t.fuel });
+        }
         syncUI();
       }
 
       function adjustAngle(delta) {
-        if (phase !== "aim" || (vsAI && currentTurn === 1)) return;
+        if (!canControlLocally()) return;
         const t = tanks[currentTurn];
         t.angle = Math.max(0, Math.min(180, t.angle + delta));
+        scheduleNetworkAimSync();
         syncUI();
       }
 
       function adjustPower(delta) {
-        if (phase !== "aim" || (vsAI && currentTurn === 1)) return;
+        if (!canControlLocally()) return;
         const t = tanks[currentTurn];
         t.power = Math.max(10, Math.min(100, t.power + delta));
+        scheduleNetworkAimSync();
         syncUI();
+      }
+
+      function copyInviteLink(code) {
+        const url = new URL(window.location.href);
+        url.searchParams.set("room", code);
+        const link = url.toString();
+        try {
+          window.history.replaceState({}, "", link);
+        } catch (_) {}
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(link).catch(() => {});
+        }
+        return link;
       }
 
       // Event Listeners
       angleSlider.addEventListener("input", (e) => {
-        if (phase !== "aim") return;
+        if (!canControlLocally()) return;
         tanks[currentTurn].angle = Number(e.target.value);
         angleVal.textContent = `${tanks[currentTurn].angle}°`;
+        scheduleNetworkAimSync();
       });
       powerSlider.addEventListener("input", (e) => {
-        if (phase !== "aim") return;
+        if (!canControlLocally()) return;
         tanks[currentTurn].power = Number(e.target.value);
         powerVal.textContent = `${tanks[currentTurn].power}%`;
+        scheduleNetworkAimSync();
       });
       document.getElementById("angle-dec").addEventListener("click", () => adjustAngle(-2));
       document.getElementById("angle-inc").addEventListener("click", () => adjustAngle(2));
@@ -1464,18 +2022,60 @@
       moveRightBtn.addEventListener("click", () => moveTank(1));
 
       weaponSelect.addEventListener("change", (e) => {
-        if (phase !== "aim") return;
+        if (!canControlLocally()) return;
         tanks[currentTurn].weapon = e.target.value;
+        scheduleNetworkAimSync();
       });
 
       fireBtn.addEventListener("click", fireWeapon);
 
-      lvl1Btn.addEventListener("click", () => initGame(1));
-      lvl2Btn.addEventListener("click", () => initGame(2));
+      lvl1Btn.addEventListener("click", () => requestLevelOrRestart(1));
+      lvl2Btn.addEventListener("click", () => requestLevelOrRestart(2));
 
-      modeBtn.addEventListener("click", () => {
-        vsAI = !vsAI;
-        initGame();
+      modeSelect.addEventListener("change", async (e) => {
+        const nextMode = e.target.value;
+        try {
+          const url = new URL(window.location.href);
+          if (url.searchParams.has("room")) {
+            url.searchParams.delete("room");
+            window.history.replaceState({}, "", url.toString());
+          }
+        } catch (_) {}
+
+        if (nextMode === "online") {
+          startOnlineMatchmaking();
+        } else {
+          await cleanupNetwork();
+          gameMode = nextMode;
+          onlineState = "idle";
+          aiPlayerId = 1;
+          localPlayerId = 0;
+          hideMatchBanner();
+          initGame(currentLevel);
+        }
+      });
+
+      inviteBtn.addEventListener("click", () => {
+        const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+        copyInviteLink(code);
+        startOnlineMatchmaking(code);
+        showMatchBanner(`Invite link copied! Waiting (${code})…`, {
+          dotClass: "bg-emerald-400 animate-pulse",
+          showPlayAI: true,
+          showCopy: true
+        });
+      });
+
+      playAiNowBtn.addEventListener("click", () => {
+        fallbackToAI("Playing vs AI Red");
+      });
+
+      copyRoomBtn.addEventListener("click", () => {
+        const params = new URLSearchParams(window.location.search);
+        const code = params.get("room") || "";
+        if (code) copyInviteLink(code);
+        copyRoomBtn.textContent = "Copied!";
+        setTimeout(() => { copyRoomBtn.textContent = "Copy Link"; }, 1500);
       });
 
       muteBtn.addEventListener("click", () => {
@@ -1484,7 +2084,13 @@
         muteBtn.textContent = muted ? "🔇" : "🔊";
       });
 
-      resetBtn.addEventListener("click", () => initGame());
+      resetBtn.addEventListener("click", () => {
+        if (gameMode === "online" && onlineState === "fallback_ai") {
+          startOnlineMatchmaking();
+        } else {
+          requestLevelOrRestart(currentLevel);
+        }
+      });
       modalPrimaryBtn.addEventListener("click", () => {
         if (modalPrimaryAction) modalPrimaryAction();
       });
@@ -1493,7 +2099,7 @@
       });
 
       window.addEventListener("keydown", (e) => {
-        if (phase !== "aim" || (vsAI && currentTurn === 1)) return;
+        if (!canControlLocally()) return;
         if (e.key === "ArrowUp") { e.preventDefault(); adjustAngle(2); }
         else if (e.key === "ArrowDown") { e.preventDefault(); adjustAngle(-2); }
         else if (e.key === "w" || e.key === "W") { adjustPower(2); }
@@ -1510,9 +2116,16 @@
 
       window.onload = () => {
         resizeCanvas();
-        initGame(1);
         if (rafId) cancelAnimationFrame(rafId);
         rafId = requestAnimationFrame(loop);
+
+        const params = new URLSearchParams(window.location.search);
+        const roomCode = params.get("room");
+        if (roomCode && roomCode.trim()) {
+          startOnlineMatchmaking(roomCode.trim().toUpperCase());
+        } else {
+          startOnlineMatchmaking();
+        }
       };
     })();
   </script>
